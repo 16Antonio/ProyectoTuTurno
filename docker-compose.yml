@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17
+    container_name: tuturno-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-tuturno}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-acdat2627}
+    ports:
+      - "5434:5434"
+    volumes:
+      - tuturno-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-tuturno}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tuturno-pgdata:

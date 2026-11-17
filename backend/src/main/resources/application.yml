@@ -1,0 +1,23 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: tuturno-backend
+  datasource:
+    # Valores por defecto = los del docker-compose. En la nube se sobrescriben con variables de entorno.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tuturno}
+    username: ${DB_USER:tuturno}
+    password: ${DB_PASSWORD:tuturno}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # el esquema lo gestiona Flyway
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  cors:
+    # Expo web corre por defecto en el puerto 8081
+    allowed-origins: ${CORS_ORIGINS:http://localhost:8081}
