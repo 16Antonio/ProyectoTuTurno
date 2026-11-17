@@ -1,0 +1,20 @@
+{
+  "name": "proyectotuturno",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/16Antonio/ProyectoTuTurno#readme",
+  "bugs": {
+    "url": "https://github.com/16Antonio/ProyectoTuTurno/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/16Antonio/ProyectoTuTurno.git"
+  },
+  "license": "ISC",
+  "author": "Antonio Manuel Gamez Perez",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
