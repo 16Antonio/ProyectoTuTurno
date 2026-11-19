@@ -5,10 +5,10 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME:-tuturno}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-acdat2627}
+      POSTGRES_USER: ${DB_USER:-tuturno}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-tuturno}
     ports:
-      - "5434:5434"
+      - "5434:5432"
     volumes:
       - tuturno-pgdata:/var/lib/postgresql/data
     healthcheck:

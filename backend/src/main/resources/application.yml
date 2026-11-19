@@ -6,7 +6,7 @@ spring:
     name: tuturno-backend
   datasource:
     # Valores por defecto = los del docker-compose. En la nube se sobrescriben con variables de entorno.
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/tuturno}
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/tuturno}
     username: ${DB_USER:tuturno}
     password: ${DB_PASSWORD:tuturno}
   jpa:
