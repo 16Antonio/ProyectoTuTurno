@@ -3,9 +3,8 @@
 -- =====================================================================
 
 -- btree_gist: permite la restricción EXCLUDE que impide citas solapadas
--- unaccent:   búsquedas sin distinguir tildes 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
-CREATE EXTENSION IF NOT EXISTS unaccent;
+
 
 -- ---------------------------------------------------------------------
 -- USUARIOS 

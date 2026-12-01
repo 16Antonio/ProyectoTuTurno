@@ -21,3 +21,8 @@ app:
   cors:
     # Expo web corre por defecto en el puerto 8081
     allowed-origins: ${CORS_ORIGINS:http://localhost:8081}
+  jwt:
+    # Clave para firmar los tokens (mínimo 32 caracteres). En la nube se cambia con la variable JWT_SECRET.
+    secret: ${JWT_SECRET:clave-de-desarrollo-tuturno-cambiar-en-produccion-123}
+    # Cuánto dura la sesión (7 días)
+    horas: ${JWT_HORAS:168}
