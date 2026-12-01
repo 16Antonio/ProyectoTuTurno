@@ -1,4 +1,4 @@
-package com.tuturno.health;
+package com.tuturno.controller;
 
 import java.util.Map;
 
