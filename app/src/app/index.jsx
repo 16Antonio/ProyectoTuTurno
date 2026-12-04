@@ -10,8 +10,9 @@ export default function Inicio() {
     try {
       const res = await api.get("/health");
       setEstado(`Backend: ${res.data.status} · BD: ${res.data.database}`);
-    } catch {
-      setEstado("No se puede conectar con el backend");
+    } catch (error) {
+      console.log("Error al conectar:", error);
+      setEstado(`Error: ${error.message} ${error.response?.status ?? ""}`);
     }
   };
 
