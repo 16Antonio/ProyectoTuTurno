@@ -1,37 +1,36 @@
 import { useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Link } from "expo-router";
-import { api } from "../api/client";
+
+import { api, leerError } from "../api/client";
+import Pantalla from "../components/Pantalla";
+import Boton from "../components/Boton";
 
 export default function Inicio() {
   const [estado, setEstado] = useState("Sin comprobar");
 
-  const comprobar = async () => {
+  // Prueba temporal: ¿el backend sabe quién soy? (usa la pulsera guardada)
+  const quienSoy = async () => {
     try {
-      const res = await api.get("/health");
-      setEstado(`Backend: ${res.data.status} · BD: ${res.data.database}`);
+      const res = await api.get("/usuarios/yo");
+      setEstado(`Hola, ${res.data.nombre} (${res.data.rol})`);
     } catch (error) {
-      console.log("Error al conectar:", error);
-      setEstado(`Error: ${error.message} ${error.response?.status ?? ""}`);
+      setEstado(`Sin sesión: ${leerError(error).mensaje}`);
     }
   };
 
   return (
-    <View style={styles.container}>
+    <Pantalla>
       <Text style={styles.titulo}>TuTurno</Text>
-      <Pressable style={styles.boton} onPress={comprobar}>
-        <Text style={styles.textoBoton}>Comprobar conexión</Text>
-      </Pressable>
-      <Text>{estado}</Text>
-      <Link href="/acerca" style={styles.link}>Ir a "Acerca de"</Link>
-    </View>
+      <Boton titulo="¿Quién soy?" onPress={quienSoy} />
+      <Text style={styles.estado}>{estado}</Text>
+      <Link href="/login" style={styles.link}>Ir al login</Link>
+    </Pantalla>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
-  titulo: { fontSize: 28, fontWeight: "bold" },
-  boton: { backgroundColor: "#4F46E5", paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8 },
-  textoBoton: { color: "white", fontWeight: "600" },
-  link: { color: "#4F46E5", marginTop: 8 },
+  titulo: { fontSize: 28, fontWeight: "bold", textAlign: "center" },
+  estado: { textAlign: "center" },
+  link: { color: "#4F46E5", textAlign: "center" },
 });
