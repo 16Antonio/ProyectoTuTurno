@@ -1,36 +1,46 @@
-import { useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { Link } from "expo-router";
 
-import { api, leerError } from "../api/client";
+import { useSesion } from "../lib/sesion";
 import Pantalla from "../components/Pantalla";
-import Boton from "../components/Boton";
 
 export default function Inicio() {
-  const [estado, setEstado] = useState("Sin comprobar");
+  const { usuario, cargando } = useSesion();
 
-  // Prueba temporal: ¿el backend sabe quién soy? (usa la pulsera guardada)
-  const quienSoy = async () => {
-    try {
-      const res = await api.get("/usuarios/yo");
-      setEstado(`Hola, ${res.data.nombre} (${res.data.rol})`);
-    } catch (error) {
-      setEstado(`Sin sesión: ${leerError(error).mensaje}`);
-    }
-  };
+  if (cargando) {
+    return (
+      <Pantalla>
+        <ActivityIndicator size="large" color="#4F46E5" />
+      </Pantalla>
+    );
+  }
+
+
+  if (usuario) {
+    return (
+      <Pantalla>
+        <Text style={styles.titulo}>Hola, {usuario.nombre} 👋</Text>
+        <Text style={styles.texto}>
+          Has entrado como {usuario.rol === "DUENO" ? "profesional" : "cliente"}
+        </Text>
+        <Link href="/perfil" style={styles.link}>Mi perfil</Link>
+      </Pantalla>
+    );
+  }
+
 
   return (
     <Pantalla>
       <Text style={styles.titulo}>TuTurno</Text>
-      <Boton titulo="¿Quién soy?" onPress={quienSoy} />
-      <Text style={styles.estado}>{estado}</Text>
-      <Link href="/login" style={styles.link}>Ir al login</Link>
+      <Text style={styles.texto}>Reserva tu cita en segundos</Text>
+      <Link href="/login" style={styles.link}>Iniciar sesión</Link>
+      <Link href="/registro" style={styles.link}>Crear cuenta</Link>
     </Pantalla>
   );
 }
 
 const styles = StyleSheet.create({
   titulo: { fontSize: 28, fontWeight: "bold", textAlign: "center" },
-  estado: { textAlign: "center" },
-  link: { color: "#4F46E5", textAlign: "center" },
+  texto: { textAlign: "center", color: "#4B5563" },
+  link: { color: "#4F46E5", textAlign: "center", fontSize: 16 },
 });

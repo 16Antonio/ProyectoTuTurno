@@ -3,13 +3,14 @@ import { StyleSheet, Text } from "react-native";
 import { Link, router } from "expo-router";
 
 import { api, leerError } from "../api/client";
-import { guardarToken } from "../lib/almacenamiento";
+import { useSesion } from "../lib/sesion";
 import Pantalla from "../components/Pantalla";
 import Campo from "../components/Campo";
 import Boton from "../components/Boton";
 
 
 export default function Login() {
+    const { iniciarSesion } = useSesion();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
@@ -19,14 +20,14 @@ export default function Login() {
     const [errores, setErrores] = useState({});   // errores por campo (debajo de cada caja)
 
     const entrar = async () => {
-        setCargando(false);
+        setCargando(true);
         setMensaje("");
         setErrores({});
 
         try{
             const res = await api.post("/auth/login", {email, password});
 
-            await guardarToken(res.data.token);
+            await iniciarSesion(res.data);
 
             router.replace("/");
         }catch(error){
@@ -74,13 +75,13 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  titulo: { fontSize: 28, fontWeight: "bold", textAlign: "center", marginBottom: 8 },
-  mensaje: {
-    color: "#991B1B",
-    backgroundColor: "#FEE2E2",
-    padding: 12,
-    borderRadius: 8,
-    textAlign: "center",
-  },
-  link: { color: "#4F46E5", textAlign: "center", marginTop: 8 },
+    titulo: { fontSize: 28, fontWeight: "bold", textAlign: "center", marginBottom: 8 },
+    mensaje: {
+        color: "#991B1B",
+        backgroundColor: "#FEE2E2",
+        padding: 12,
+        borderRadius: 8,
+        textAlign: "center",
+    },
+    link: { color: "#4F46E5", textAlign: "center", marginTop: 8 },
 });
