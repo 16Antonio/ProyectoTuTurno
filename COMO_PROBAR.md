@@ -4,9 +4,17 @@
 **Autor:** Antonio Manuel Gámez Pérez
 **Estado:** Sprint 2 (diciembre de 2026)
 
-Esta guía explica, paso a paso, cómo descargar el proyecto, preparar la base de datos, arrancar el backend y la app, y probar todo lo que está hecho hasta ahora.
+Esta guía explica, paso a paso, cómo descargar el proyecto, arrancarlo y probar todo lo que está hecho hasta ahora.
 
-Se necesita tener instalado **Git**, **Java 21 o superior**, **Node.js** (versión LTS) y **Docker Desktop** (o, en su lugar, PostgreSQL). Maven no hace falta: el proyecto trae su propio Maven (`mvnw`).
+Solo hace falta tener instalado:
+
+| Programa | Para qué | Cómo comprobarlo |
+| --- | --- | --- |
+| **Git** | Descargar el proyecto | `git --version` |
+| **Docker Desktop** (abierto) | Arrancar la base de datos **y el backend** | `docker --version` |
+| **Node.js** (versión LTS) | Arrancar la app web | `node -v` |
+
+> ✅ **No hace falta instalar Java, Maven ni PostgreSQL**, ni configurar `JAVA_HOME`: el backend (Java 21 + Spring Boot) se compila y se ejecuta **dentro de Docker**, que ya trae todo lo necesario.
 
 > ⚠️ **Importante: de momento la app se prueba solo en la versión web (navegador).**
 > La versión Android está en desarrollo y todavía no se puede probar. Todo lo de esta guía se hace en el navegador del ordenador.
@@ -16,15 +24,14 @@ Se necesita tener instalado **Git**, **Java 21 o superior**, **Node.js** (versi�
 ## Índice
 
 1. [Descargar el proyecto (git clone)](#1-descargar-el-proyecto-git-clone)
-2. [Preparar la base de datos](#2-preparar-la-base-de-datos)
-3. [Arrancar el backend](#3-arrancar-el-backend)
-4. [Cargar los usuarios de prueba (opcional)](#4-cargar-los-usuarios-de-prueba-opcional)
-5. [Arrancar la app web](#5-arrancar-la-app-web)
-6. [Guion de pruebas](#6-guion-de-pruebas)
-7. [Probar la API directamente con Swagger](#7-probar-la-api-directamente-con-swagger)
-8. [Apagar todo](#8-apagar-todo)
-9. [Solución de problemas](#9-solución-de-problemas)
-10. [Resumen rápido](#10-resumen-rápido)
+2. [Arrancar la base de datos y el backend (Docker)](#2-arrancar-la-base-de-datos-y-el-backend-docker)
+3. [Cargar los usuarios de prueba (opcional)](#3-cargar-los-usuarios-de-prueba-opcional)
+4. [Arrancar la app web](#4-arrancar-la-app-web)
+5. [Guion de pruebas](#5-guion-de-pruebas)
+6. [Probar la API directamente con Swagger](#6-probar-la-api-directamente-con-swagger)
+7. [Apagar todo](#7-apagar-todo)
+8. [Solución de problemas](#8-solución-de-problemas)
+9. [Resumen rápido](#9-resumen-rápido)
 
 ---
 
@@ -59,142 +66,51 @@ ProyectoTuTurno/
 │   │   ├── config/        ← Seguridad, JWT, CORS, Swagger
 │   │   ├── security/      ← Generación del token JWT
 │   │   └── exception/     ← Gestión centralizada de errores
-│   └── src/main/resources/
-│       ├── application.yml       ← Configuración del backend
-│       └── db/migration/         ← Migraciones Flyway (crean las tablas)
+│   ├── src/main/resources/
+│   │   ├── application.yml       ← Configuración del backend
+│   │   └── db/migration/         ← Migraciones Flyway (crean las tablas)
+│   └── Dockerfile         ← Receta para ejecutar el backend en Docker
 ├── db/
 │   ├── V1__esquema_inicial.sql   ← Esquema completo (copia de referencia)
 │   └── datos_prueba.sql          ← Usuarios de prueba (solo desarrollo)
-└── docker-compose.yml     ← Base de datos PostgreSQL con Docker
+└── docker-compose.yml     ← Arranca la base de datos y el backend con Docker
 ```
 
 ---
 
-## 2. Preparar la base de datos
+## 2. Arrancar la base de datos y el backend (Docker)
 
-Hay dos opciones. **La A (Docker) es la recomendada** porque no hay que configurar nada.
+El proyecto tiene dos "contenedores" de Docker, definidos en `docker-compose.yml`:
 
-### Opción A: con Docker (recomendada)
+| Contenedor | Qué es | Dirección desde el ordenador |
+| --- | --- | --- |
+| `tuturno-db` | Base de datos PostgreSQL 17 | `localhost:5434` |
+| `tuturno-backend` | API REST (Java 21 + Spring Boot) | `http://localhost:8080` |
 
-1. **Abrir Docker Desktop** y esperar a que termine de arrancar (el indicador de abajo a la izquierda debe estar en verde, *"Engine running"*).
+1. **Abrir Docker Desktop** y esperar a que termine de arrancar (abajo a la izquierda debe aparecer en verde *"Engine running"*).
 
 2. Desde la **raíz del proyecto** (la carpeta `ProyectoTuTurno`), ejecutar:
 
    ```bash
-   docker compose up -d
+   docker compose up -d --build
    ```
 
-   La primera vez descarga la imagen de PostgreSQL 17, así que puede tardar uno o dos minutos.
+   - `--build` hace que Docker **compile el backend** a partir del código (con Maven, dentro del propio Docker).
+   - `-d` deja los contenedores funcionando en segundo plano, así que la terminal queda libre.
 
-3. Comprobar que está en marcha:
+   **La primera vez tarda varios minutos** (entre 3 y 10, según la conexión), porque descarga las imágenes de PostgreSQL, Maven y Java y todas las librerías del backend. Las siguientes veces es casi inmediato.
+
+   Docker arranca primero la base de datos, **espera a que esté lista** y después arranca el backend. Al arrancar, el backend crea automáticamente todas las tablas (migraciones de Flyway).
+
+3. **Comprobar que los dos contenedores están en marcha:**
 
    ```bash
    docker ps
    ```
 
-   Debe aparecer un contenedor llamado **`tuturno-db`** con el estado `Up` y el puerto `0.0.0.0:5434->5432/tcp`.
+   Deben aparecer **`tuturno-db`** y **`tuturno-backend`**, los dos con estado `Up`.
 
-Esto crea automáticamente:
-
-| Dato | Valor |
-| --- | --- |
-| Servidor | `localhost` |
-| Puerto | `5434` |
-| Base de datos | `tuturno` |
-| Usuario | `tuturno` |
-| Contraseña | `tuturno` |
-
-Son exactamente los valores que el backend usa por defecto, así que **no hay que crear ningún archivo `.env` en la raíz** ni configurar nada más.
-
-> ℹ️ Se usa el puerto **5434** (y no el 5432 habitual de PostgreSQL) para no chocar con un PostgreSQL que ya esté instalado en el ordenador.
-
-Ya se puede pasar al [apartado 3](#3-arrancar-el-backend).
-
----
-
-### Opción B: con PostgreSQL instalado en el ordenador
-
-Solo si no se quiere o no se puede usar Docker.
-
-**1. Crear el usuario y la base de datos.** Entrar en PostgreSQL como administrador (usuario `postgres`), con **pgAdmin** (*Query Tool*) o con `psql`, y ejecutar:
-
-```sql
-CREATE USER tuturno WITH PASSWORD 'tuturno';
-CREATE DATABASE tuturno OWNER tuturno;
-```
-
-Si el usuario ya existía con otra contraseña:
-
-```sql
-ALTER USER tuturno WITH PASSWORD 'tuturno';
-```
-
-**2. El puerto.** Un PostgreSQL instalado normalmente escucha en el puerto **5432**, pero el backend lo busca por defecto en el **5434**. Hay dos soluciones (elegir una):
-
-- **Indicar el puerto al arrancar el backend** con la variable de entorno `DB_URL` (se explica en el [apartado 3](#3-arrancar-el-backend), paso 3).
-- O cambiar el puerto de PostgreSQL a 5434 en su archivo `postgresql.conf` (línea `port = 5434`) y reiniciar el servicio.
-
-**3. Extensión necesaria.** El esquema usa la extensión `btree_gist` (impide citas solapadas), que viene incluida con PostgreSQL. La migración la activa sola. Como el usuario `tuturno` no es administrador, si al arrancar el backend aparece un error de permisos al crear la extensión, hay que activarla una vez como `postgres`, conectado a la base de datos `tuturno`:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS btree_gist;
-```
-
----
-
-## 3. Arrancar el backend
-
-1. **Abrir una terminal nueva** (esta terminal se queda ocupada mientras el backend está encendido) y entrar en la carpeta del backend:
-
-   ```bash
-   cd backend
-   ```
-
-2. **Arrancar el backend:**
-
-   En **Windows (PowerShell)**:
-
-   ```powershell
-   .\mvnw spring-boot:run
-   ```
-
-   En **macOS o Linux**:
-
-   ```bash
-   chmod +x mvnw      # solo la primera vez
-   ./mvnw spring-boot:run
-   ```
-
-3. **Solo si se usa la opción B con PostgreSQL en el puerto 5432**, arrancar así en lugar del paso 2:
-
-   ```powershell
-   # Windows (PowerShell)
-   $env:DB_URL="jdbc:postgresql://localhost:5432/tuturno"; .\mvnw spring-boot:run
-   ```
-
-   ```bash
-   # macOS / Linux
-   DB_URL=jdbc:postgresql://localhost:5432/tuturno ./mvnw spring-boot:run
-   ```
-
-4. **Esperar.** La primera vez tarda varios minutos, porque Maven descarga todas las librerías. Las siguientes veces arranca en unos segundos.
-
-   El backend está listo cuando en la terminal aparece una línea como:
-
-   ```
-   Started BackendApplication in 4.2 seconds
-   ```
-
-   La primera vez también aparecerá que **Flyway ha creado las tablas**:
-
-   ```
-   Migrating schema "public" to version "1 - init"
-   Migrating schema "public" to version "2 - esquema inicial"
-   ```
-
-   > Pueden salir algunos avisos `WARNING` (por ejemplo, de Lombok o de `sun.misc.Unsafe`). Son normales y no afectan.
-
-5. **Comprobar que funciona.** Abrir en el navegador:
+4. **Comprobar que el backend funciona.** Esperar unos 20 segundos (lo que tarda en arrancar Spring Boot) y abrir en el navegador:
 
    **http://localhost:8080/health**
 
@@ -207,16 +123,34 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
    - `status: UP` → el backend está encendido.
    - `database: UP` → el backend está conectado a PostgreSQL.
 
-Dejar esta terminal abierta.
+   Si la página no carga, esperar un poco más y recargar. Para ver qué está haciendo el backend por dentro:
+
+   ```bash
+   docker logs tuturno-backend
+   ```
+
+   Cuando está listo, al final aparece una línea como `Started BackendApplication in 6.3 seconds`.
+
+**Datos de la base de datos** (por si se quiere abrir con pgAdmin o DBeaver):
+
+| Dato | Valor |
+| --- | --- |
+| Servidor | `localhost` |
+| Puerto | `5434` |
+| Base de datos | `tuturno` |
+| Usuario | `tuturno` |
+| Contraseña | `tuturno` |
+
+> ℹ️ Se usa el puerto **5434** (y no el 5432 habitual de PostgreSQL) para no chocar con un PostgreSQL que ya esté instalado en el ordenador.
 
 ---
 
-## 4. Cargar los usuarios de prueba (opcional)
+## 3. Cargar los usuarios de prueba (opcional)
 
 La base de datos empieza **vacía**. Hay dos formas de tener usuarios:
 
 - **Crearlos desde la propia app** con la pantalla "Crear cuenta" (se explica en el guion de pruebas). No hace falta nada más.
-- **Cargar dos usuarios ya preparados** con el script `db/datos_prueba.sql`, como se explica aquí.
+- **Cargar dos usuarios ya preparados** con el script `db/datos_prueba.sql`.
 
 Usuarios que crea el script (la contraseña de los dos es **`12345678`**):
 
@@ -225,9 +159,7 @@ Usuarios que crea el script (la contraseña de los dos es **`12345678`**):
 | `cliente@tuturno.com` | `12345678` | Cliente |
 | `antonio@tuturno.com` | `12345678` | Profesional |
 
-> ⚠️ El script se ejecuta **después de haber arrancado el backend al menos una vez**, porque es el backend quien crea las tablas.
-
-**Con Docker (opción A)**, desde la raíz del proyecto, en una terminal nueva (vale en Windows, macOS y Linux):
+Con el backend ya arrancado (es quien crea las tablas: `/health` debe responder `UP`), ejecutar desde la **raíz del proyecto**:
 
 ```bash
 docker cp db/datos_prueba.sql tuturno-db:/tmp/datos_prueba.sql
@@ -236,13 +168,11 @@ docker exec tuturno-db psql -U tuturno -d tuturno -f /tmp/datos_prueba.sql
 
 Debe responder `INSERT 0 2` (2 usuarios creados). Si responde `INSERT 0 0`, es que ya estaban creados: no pasa nada, el script se puede ejecutar varias veces sin problema.
 
-**Con PostgreSQL instalado (opción B)**: abrir pgAdmin o DBeaver, conectarse a la base de datos `tuturno` (puerto, usuario y contraseña del apartado 2), abrir una ventana de consulta, pegar el contenido de `db/datos_prueba.sql` y ejecutarlo.
-
 ---
 
-## 5. Arrancar la app web
+## 4. Arrancar la app web
 
-1. **Abrir otra terminal nueva** (la del backend debe seguir abierta) y entrar en la carpeta de la app:
+1. Desde la raíz del proyecto, entrar en la carpeta de la app:
 
    ```bash
    cd app
@@ -296,13 +226,13 @@ Debe aparecer la pantalla de inicio de **TuTurno** con los enlaces **"Iniciar se
 
 ---
 
-## 6. Guion de pruebas
+## 5. Guion de pruebas
 
-Con las tres piezas encendidas (base de datos, backend y app), estas son las pruebas recomendadas. Entre paréntesis aparece lo que **debe ocurrir**.
+Con todo encendido (base de datos y backend en Docker, y la app), estas son las pruebas recomendadas. Entre paréntesis aparece lo que **debe ocurrir**.
 
 > 💡 Para ver la app como en un móvil, se puede pulsar **F12** en el navegador y activar la vista de dispositivo móvil (icono del móvil, o `Ctrl + Shift + M`). El diseño se adapta: en el ordenador los formularios aparecen centrados y en el móvil ocupan todo el ancho.
 
-### 6.1 Registro
+### 5.1 Registro
 
 En el inicio, pulsar **"Crear cuenta"**.
 
@@ -314,7 +244,7 @@ En el inicio, pulsar **"Crear cuenta"**.
 | 4 | Usar un email que ya existe (por ejemplo `antonio@tuturno.com`, si se cargaron los datos de prueba) | Aparece *"Ya existe una cuenta con ese email"*. |
 | 5 | Elegir **"Soy profesional"**, rellenar todo bien con un email nuevo y pulsar **Crear cuenta** | Se crea la cuenta, **se inicia sesión automáticamente** y el inicio muestra *"Hola, [nombre] 👋 · Has entrado como profesional"*. |
 
-### 6.2 Mantener la sesión
+### 5.2 Mantener la sesión
 
 | # | Qué hacer | Qué debe pasar |
 | --- | --- | --- |
@@ -323,7 +253,7 @@ En el inicio, pulsar **"Crear cuenta"**.
 
 > El token de la sesión se guarda en el navegador. Se puede ver en **F12 → Application → Local Storage → `http://localhost:8081`** con el nombre `tuturno_token`.
 
-### 6.3 Inicio de sesión
+### 5.3 Inicio de sesión
 
 Como todavía no existe el botón de cerrar sesión (llega en el próximo sprint), para probar el login hay que **borrar la sesión a mano**:
 
@@ -340,13 +270,13 @@ Después, en el inicio, pulsar **"Iniciar sesión"**.
 | 11 | Datos correctos (por ejemplo `cliente@tuturno.com` / `12345678`) | Entra y el inicio muestra *"Hola, Cliente Prueba 👋 · Has entrado como cliente"*. |
 | 12 | Escribir la contraseña y pulsar **Enter** | También entra (no hace falta pulsar el botón). |
 
-### 6.4 Token no válido
+### 5.4 Token no válido
 
 | # | Qué hacer | Qué debe pasar |
 | --- | --- | --- |
 | 13 | En **F12 → Application → Local Storage**, cambiar el valor de `tuturno_token` por cualquier texto (por ejemplo `hola`) y recargar | La app detecta que el token no es válido, lo borra y vuelve a mostrar "Iniciar sesión" y "Crear cuenta". |
 
-### 6.5 Editar perfil
+### 5.5 Editar perfil
 
 Con la sesión iniciada, en el inicio pulsar **"Mi perfil"**.
 
@@ -358,9 +288,9 @@ Con la sesión iniciada, en el inicio pulsar **"Mi perfil"**.
 | 17 | Poner un nombre nuevo y un teléfono válido (`612 345 678` o `+34 612 345 678`) y guardar | Mensaje verde *"Datos guardados"*. |
 | 18 | Recargar la página (F5) | Los datos nuevos siguen ahí (están guardados en la base de datos). |
 | 19 | Pulsar **"Volver al inicio"** | El saludo ya muestra el **nombre nuevo**. |
-| 20 | Sin sesión (borrando el token como en 6.3), ir directamente a `http://localhost:8081/perfil` | La app redirige al inicio: el perfil no es accesible sin sesión. |
+| 20 | Sin sesión (borrando el token como en 5.3), ir directamente a `http://localhost:8081/perfil` | La app redirige al inicio: el perfil no es accesible sin sesión. |
 
-### 6.6 Comprobar los datos en la base de datos (opcional)
+### 5.6 Comprobar los datos en la base de datos (opcional)
 
 Para ver los usuarios guardados y comprobar que **las contraseñas están cifradas** (no se guardan tal cual):
 
@@ -376,7 +306,7 @@ La columna `password_hash` contiene textos como `$2a$10$...`: es la contraseña 
 
 ---
 
-## 7. Probar la API directamente con Swagger
+## 6. Probar la API directamente con Swagger
 
 El backend tiene su documentación interactiva en:
 
@@ -434,17 +364,16 @@ Todos los errores de la API tienen el mismo formato JSON:
 
 ---
 
-## 8. Apagar todo
+## 7. Apagar todo
 
 1. **App:** en su terminal, pulsar `Ctrl + C`.
-2. **Backend:** en su terminal, pulsar `Ctrl + C`.
-3. **Base de datos (Docker)**, desde la raíz del proyecto:
+2. **Base de datos y backend**, desde la raíz del proyecto:
 
    ```bash
    docker compose down
    ```
 
-   Esto apaga PostgreSQL **conservando los datos** para la próxima vez.
+   Esto apaga los dos contenedores **conservando los datos** para la próxima vez.
 
    Para **borrar también todos los datos** y empezar de cero:
 
@@ -452,29 +381,27 @@ Todos los errores de la API tienen el mismo formato JSON:
    docker compose down -v
    ```
 
-Para volver a arrancar otro día solo hace falta: `docker compose up -d` → `.\mvnw spring-boot:run` (en `backend`) → `npx expo start` + tecla `w` (en `app`). Ya no hay que repetir `npm install`, ni crear el `.env`, ni cargar los datos de prueba.
+Para volver a arrancar otro día solo hace falta `docker compose up -d` (desde la raíz) y `npx expo start` + tecla `w` (en `app`). Ya no hay que repetir `npm install`, ni crear el `.env`, ni cargar los datos de prueba.
+
+> 🔄 **Si se descarga una versión nueva del proyecto** (`git pull`), hay que volver a compilar el backend con `docker compose up -d --build`.
 
 ---
 
-## 9. Solución de problemas
+## 8. Solución de problemas
 
-### Base de datos
-
-| Problema | Causa | Solución |
-| --- | --- | --- |
-| `docker compose up -d` da error de conexión con Docker | Docker Desktop no está abierto | Abrir Docker Desktop, esperar a que esté en verde y repetir. |
-| Error `port is already allocated` en el puerto 5434 | Otro programa usa ese puerto | Cerrar ese programa, o cambiar `"5434:5432"` por otro puerto libre en `docker-compose.yml` y arrancar el backend con `DB_URL` apuntando a ese puerto (como en el apartado 3, paso 3). |
-
-### Backend
+### Docker, base de datos y backend
 
 | Problema | Causa | Solución |
 | --- | --- | --- |
-| `la autentificación password falló para el usuario «tuturno»` (o *password authentication failed*) | El backend se conecta a un PostgreSQL con otro usuario o contraseña | **Docker:** si el contenedor se creó antes con otra contraseña, recrearlo con `docker compose down -v` y `docker compose up -d`. **PostgreSQL instalado:** ejecutar el `ALTER USER` del apartado 2.B. |
-| `Connection refused` o `Unable to obtain connection from database` | La base de datos no está encendida o está en otro puerto | Comprobar `docker ps`. Con PostgreSQL instalado, revisar el puerto (apartado 2.B, punto 2). |
-| `release version 21 not supported` o error de versión de Java | La versión de Java es anterior a la 21 | Instalar Java 21 o superior y comprobar con `java -version`. |
-| `Port 8080 was already in use` | Otro programa usa el puerto 8080 (por ejemplo, otro backend abierto) | Cerrar ese programa y volver a arrancar. |
-| macOS/Linux: `permission denied: ./mvnw` | Falta el permiso de ejecución | `chmod +x mvnw` |
-| Error al crear la extensión `btree_gist` (solo opción B) | El usuario `tuturno` no puede crear extensiones | Ejecutar `CREATE EXTENSION IF NOT EXISTS btree_gist;` como `postgres` en la base de datos `tuturno` y volver a arrancar. |
+| `docker compose` da un error de conexión (`error during connect`, `Is the docker daemon running?`) | Docker Desktop no está abierto | Abrir Docker Desktop, esperar a que esté en verde y repetir. |
+| Docker pide **WSL** o da error de virtualización | Docker Desktop en Windows necesita WSL 2 | Abrir PowerShell como administrador, ejecutar `wsl --update` y reiniciar el ordenador. |
+| `port is already allocated` en el puerto **5434** | Otro programa usa ese puerto (por ejemplo, un PostgreSQL instalado configurado en ese puerto) | Parar ese programa (Windows: tecla Windows → *Servicios* → `postgresql-x64-…` → **Detener**) y repetir `docker compose up -d`. |
+| `port is already allocated` en el puerto **8080** | Otro programa usa ese puerto (otro servidor, otro backend…) | Cerrar ese programa y repetir `docker compose up -d`. |
+| `Conflict. The container name "/tuturno-db" is already in use` | Quedó un contenedor de una prueba anterior | `docker rm -f tuturno-db tuturno-backend` y repetir `docker compose up -d --build`. |
+| El `--build` falla al descargar (`Could not transfer artifact`, `timeout`…) | Problema de conexión a internet durante la descarga | Repetir `docker compose up -d --build`; continúa donde se quedó. |
+| `http://localhost:8080/health` no carga | El backend todavía está arrancando, o ha fallado | Esperar 20-30 segundos y recargar. Si sigue igual, ver el motivo con `docker logs tuturno-backend`. |
+| En `docker ps` el backend aparece como `Restarting` | El backend falla al arrancar | Ver el error con `docker logs tuturno-backend`. |
+| En `docker logs tuturno-backend` sale `password authentication failed for user "tuturno"` | La base de datos se creó en una prueba anterior con otra contraseña | `docker compose down -v` y después `docker compose up -d --build` (borra los datos de prueba). |
 
 ### App
 
@@ -484,38 +411,33 @@ Para volver a arrancar otro día solo hace falta: `docker compose up -d` → `.\
 | La app dice *"No se puede conectar con el servidor"* | El backend está apagado, o la dirección del `.env` no es correcta | Comprobar que `http://localhost:8080/health` responde y que `app/.env` contiene `EXPO_PUBLIC_API_URL=http://localhost:8080`. Tras cambiar el `.env`, reiniciar con `npx expo start -c`. |
 | En la consola del navegador (F12) aparece un error **CORS** | La app no está en el puerto 8081 | Cerrar las otras ventanas de Expo y arrancar de nuevo para que use el 8081. |
 | La pantalla sale en blanco o con datos antiguos | Caché de Expo | Parar con `Ctrl + C` y arrancar con `npx expo start -c`. |
-| Al iniciar sesión sale *"Email o contraseña incorrectos"* con un usuario de prueba | La base de datos está vacía (cada ordenador tiene la suya) | Cargar los datos de prueba (apartado 4) o crear una cuenta desde "Crear cuenta". |
+| Al iniciar sesión sale *"Email o contraseña incorrectos"* con un usuario de prueba | La base de datos está vacía (cada ordenador tiene la suya) | Cargar los datos de prueba (apartado 3) o crear una cuenta desde "Crear cuenta". |
 
 ### Mensajes que se pueden ignorar
 
 - En la consola del navegador: *"Cannot record touch end without a touch start"*. Es un aviso de React Native en web al hacer clic con el ratón.
 - En la consola del navegador: *"Unchecked runtime.lastError: Could not establish connection"*. Lo produce alguna extensión del navegador, no la app.
-- En el arranque del backend: avisos `WARNING` de `sun.misc.Unsafe` (Lombok).
 
 ---
 
-## 10. Resumen rápido
+## 9. Resumen rápido
 
-Para quien ya tenga todo instalado (Git, Java 21+, Node.js y Docker Desktop abierto):
+Para quien ya tenga instalado Git, Node.js y Docker Desktop (abierto):
 
 ```bash
 # 1. Descargar
 git clone https://github.com/16Antonio/ProyectoTuTurno.git
 cd ProyectoTuTurno
 
-# 2. Base de datos
-docker compose up -d
+# 2. Base de datos + backend (la primera vez tarda unos minutos)
+docker compose up -d --build
+#    Esperar a que http://localhost:8080/health responda {"status":"UP","database":"UP"}
 
-# 3. Backend (terminal 1) — esperar a "Started BackendApplication"
-cd backend
-.\mvnw spring-boot:run          # Windows
-# ./mvnw spring-boot:run        # macOS / Linux
-
-# 4. Usuarios de prueba (terminal nueva, desde la raíz; opcional)
+# 3. Usuarios de prueba (opcional)
 docker cp db/datos_prueba.sql tuturno-db:/tmp/datos_prueba.sql
 docker exec tuturno-db psql -U tuturno -d tuturno -f /tmp/datos_prueba.sql
 
-# 5. App (terminal 2)
+# 4. App
 cd app
 npm install
 copy .env.example .env          # Windows  (macOS/Linux: cp .env.example .env)
