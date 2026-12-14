@@ -1,0 +1,5 @@
+# Lo que NO se copia a la caja de Docker
+target/
+.idea/
+.vscode/
+*.iml

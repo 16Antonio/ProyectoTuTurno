@@ -17,5 +17,22 @@ services:
       timeout: 5s
       retries: 10
 
+  # Backend Java (Spring Boot). Se compila dentro de Docker: no hace falta tener Java instalado.
+  backend:
+    build: ./backend
+    container_name: tuturno-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy   # espera a que PostgreSQL esté listo
+    environment:
+      # Dentro de Docker, la base de datos se llama "db" y usa su puerto interno 5432
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-tuturno}
+      DB_USER: ${DB_USER:-tuturno}
+      DB_PASSWORD: ${DB_PASSWORD:-tuturno}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
+    ports:
+      - "8080:8080"
+
 volumes:
   tuturno-pgdata:
