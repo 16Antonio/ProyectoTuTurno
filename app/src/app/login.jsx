@@ -13,7 +13,7 @@ export default function Login() {
     const { iniciarSesion } = useSesion();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-
+    const { actualizarUsuario, cerrarSesion } = useSesion();
      // Estado de la pantalla
     const [cargando, setCargando] = useState(false);
     const [mensaje, setMensaje] = useState("");   // error general (arriba)

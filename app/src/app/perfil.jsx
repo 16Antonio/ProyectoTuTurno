@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Link, Redirect } from "expo-router";
+import { Link, Redirect, router } from "expo-router";
 
 import { api, leerError } from "../api/client";
 import { useSesion } from "../lib/sesion";
@@ -10,7 +10,6 @@ import Boton from "../components/Boton";
 
 export default function Perfil() {
     const { usuario, cargando } = useSesion();
-
     // Mientras se recupera la sesión, no enseñamos nada
     if (cargando) return null;
 
@@ -22,7 +21,7 @@ export default function Perfil() {
 }
 
 function FormularioPerfil({ usuario }) {
-    const { actualizarUsuario } = useSesion();
+    const { actualizarUsuario, cerrarSesion } = useSesion();
 
     // Los campos empiezan con los datos actuales del usuario
     const [nombre, setNombre] = useState(usuario.nombre);
@@ -50,6 +49,12 @@ function FormularioPerfil({ usuario }) {
             setGuardando(false);
         }
     };
+
+    const salir = async () => {
+        await cerrarSesion();      // borra la pulsera y vacía el tablón
+        router.replace("/");       // al inicio
+    };
+
 
     return (
         <Pantalla>
@@ -85,7 +90,7 @@ function FormularioPerfil({ usuario }) {
             />
 
             <Boton titulo="Guardar cambios" onPress={guardar} cargando={guardando} />
-
+            <Boton titulo="Cerrar sesión" onPress={salir} tipo="secundario" />
             <Link href="/" style={styles.link}>Volver al inicio</Link>
         </Pantalla>
     );

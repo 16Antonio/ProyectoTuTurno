@@ -39,8 +39,13 @@ export function SesionProvider({ children }) {
         setUsuario(datosNuevos);
     };
 
+    const cerrarSesion = async () => {
+        await borrarToken();
+        setUsuario(null);
+    };
+
     return (
-        <SesionContext.Provider value={{ usuario, cargando, iniciarSesion, actualizarUsuario }}>
+        <SesionContext.Provider value={{ usuario, cargando, iniciarSesion, actualizarUsuario,cerrarSesion  }}>
             {children}
         </SesionContext.Provider>
     );
@@ -50,3 +55,4 @@ export function SesionProvider({ children }) {
 export function useSesion() {
     return useContext(SesionContext);
 }
+

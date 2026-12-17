@@ -1,17 +1,22 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
-// Boton principal. Mientras "cargando" es true, enseña una ruedita y no se puede pulsar.
-export default function Boton({ titulo, onPress, cargando = false }) {
+export default function Boton({ titulo, onPress, cargando = false, tipo = "principal" }) {
+  const secundario = tipo === "secundario";
+
   return (
     <Pressable
-      style={({ pressed }) => [styles.boton, (pressed || cargando) && styles.botonPulsado]}
+      style={({ pressed }) => [
+        styles.boton,
+        secundario && styles.botonSecundario,
+        (pressed || cargando) && styles.botonPulsado,
+      ]}
       onPress={onPress}
       disabled={cargando}
     >
       {cargando ? (
-        <ActivityIndicator color="white" />
+        <ActivityIndicator color={secundario ? "#DC2626" : "white"} />
       ) : (
-        <Text style={styles.texto}>{titulo}</Text>
+        <Text style={[styles.texto, secundario && styles.textoSecundario]}>{titulo}</Text>
       )}
     </Pressable>
   );
@@ -24,6 +29,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
   },
+  botonSecundario: {
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#DC2626",
+  },
   botonPulsado: { opacity: 0.7 },
   texto: { color: "white", fontWeight: "600", fontSize: 16 },
+  textoSecundario: { color: "#DC2626" },
 });

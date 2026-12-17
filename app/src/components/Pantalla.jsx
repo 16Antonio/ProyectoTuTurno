@@ -25,7 +25,7 @@ export default function Pantalla({children, maxWidth= 420}){
   );
 
 }
- 
+
 const styles = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: "#F9FAFB" },
   scroll: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 24 },
